@@ -1,8 +1,8 @@
 # visualize_NNs_VC_
 
-A toy project for visualizing and diagnosing neural networks. Every script
-is standalone (drag-and-drop, lazy heavy imports) and falls into one of two
-families:
+A toy project for visualizing and diagnosing neural networks. It has two
+families of standalone, drag-and-drop scripts, plus one self-contained
+project in its own folder:
 
 1. **[ZFNet-style diagnostics](#1-zfnet-style-cnn-diagnostics)** — Zeiler &
    Fergus (2014) deconvnet reconstruction, occlusion sensitivity, and
@@ -11,8 +11,10 @@ families:
 2. **[`visualtorch` architecture renders](#2-visualtorch-architecture-diagrams)**
    — draw a model's module graph as an image (`visualize_PPO_model.py`,
    `visualize_gemma_model.py`, `visualize_qwen_moe_model.py`).
+3. **[LLM viewer](#3-llm-viewer-in-progress)** (in progress) — watch a small
+   language model pick each next word (`llm_viewer/`).
 
-Both families were originally written against
+Both script families were originally written against
 `vizdoom_clone_project_vibecoded`'s PPO `CnnPolicy` (a `NatureCNN` — three
 strided `Conv2d`+`ReLU` pairs, no pooling — feeding policy/value heads); the
 transformer scripts extend the architecture-render idea to HuggingFace
@@ -57,7 +59,7 @@ python visualize_cnn_diagnostics.py --model models/latest/ppo_basic.zip --env ba
 
 Each script wraps its target model (or one representative sub-module) so
 `forward()` takes a single tensor in and returns a single tensor out, then
-renders the module graph with [`visualtorch`](https://github.com/willnx/visualtorch).
+renders the module graph with [`visualtorch`](https://github.com/hiddenstateresearch/visualtorch).
 
 ### PPO `CnnPolicy` (NatureCNN → action head)
 
@@ -134,16 +136,58 @@ python visualize_qwen_moe_model.py --real --style graph       # true Qwen3-MoE d
 - Full transformer backbones trace and run fine but blow up PIL's canvas
   allocation on render — hence rendering one representative layer instead.
 
+## 3. LLM viewer (in progress)
+
+`llm_viewer/` is building towards a live view of what happens inside a small
+language model as it picks each next word. So far, GPT-2 small continues a
+sentence one token at a time and shows the 5 candidates it rated highest at
+each step. The first one is always added to the text:
+
+```
+> python generate.py "The capital of France is" --tokens 5
+Input tokens: ['The', ' capital', ' of', ' France', ' is']
+  1. ' the' 8.5%  ' now' 4.8%  ' a' 4.6%  ' France' 3.2%  ' Paris' 3.2%
+  2. ' capital' 17.0%  ' city' 3.4%  ' French' 2.4%  ' most' 2.2%  ' largest' 2.2%
+  3. ' of' 92.7%  ',' 1.9%  ' city' 1.4%  ' and' 0.6%  '.' 0.6%
+  4. ' the' 28.3%  ' France' 20.3%  ' a' 5.8%  ' Europe' 1.4%  ' French' 1.3%
+  5. ' French' 13.7%  ' Republic' 5.2%  ' European' 3.6%  ' United' 3.5%  ' world' 3.2%
+
+The capital of France is the capital of the French
+```
+
+Next is each layer's best guess at the next word (the "logit lens"). See
+[`llm_viewer/CLAUDE.md`](llm_viewer/CLAUDE.md) for all the milestones and how
+it works.
+
+Unlike the scripts above, it has its own virtualenv, pinned dependencies and
+tests. From `llm_viewer/`, with Python 3.12 on Windows:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe generate.py "The capital of France is" --tokens 10
+.venv\Scripts\python.exe -m unittest -v
+```
+
+The first run downloads GPT-2 small (about 530 MB) into the Hugging Face
+cache. It uses the GPU when one is available and the CPU otherwise.
+
 ---
 
 ## Requirements
 
-Every script needs only `torch` (plus `numpy`/`matplotlib` for the ZFNet
-family) for its zero-argument / untrained-model path. Loading a real PPO
-model or a live ViZDoom frame additionally needs `stable-baselines3`,
-`gymnasium`, and `vizdoom`; the transformer renders additionally need
-`transformers`. All of these are imported lazily, only where needed, and
-are expected to come from the sibling `vizdoom_clone_project_vibecoded`
-project's virtualenv rather than one in this repo.
+`llm_viewer/` has its own `requirements.txt`. For the standalone scripts:
+
+| To run | You need |
+|---|---|
+| ZFNet diagnostics, untrained network | `torch`, `numpy`, `matplotlib` |
+| `visualize_PPO_model.py`, untrained network | `torch`, `matplotlib`, `visualtorch` |
+| Gemma / Qwen renders | `torch`, `visualtorch`, `transformers` |
+| Any script with a real PPO model (`--model`) | also `stable-baselines3` |
+| ZFNet diagnostics on a live ViZDoom frame | also `gymnasium`, `vizdoom`, and the sibling project's `envs/` |
+
+These are expected to come from the sibling
+`vizdoom_clone_project_vibecoded` project's virtualenv rather than one in
+this repo.
 
 See `CLAUDE.md` for the full internal architecture of each script family.
