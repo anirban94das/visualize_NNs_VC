@@ -4,11 +4,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A personal collection of standalone, drag-and-drop scripts that visualize or
-diagnose neural networks — no shared library code, no build system, no
-tests, no dependency manifest (each script lazily imports whatever heavy
-deps it needs, so it stays runnable with only `torch`/`numpy` until you pass
-flags that need more). There are two independent families, both originally
+A personal collection of tools that visualize or diagnose neural networks:
+two families of standalone scripts at the repo root, and `llm_viewer/`, a
+separate project with its own rules.
+
+**`llm_viewer/`** is a live view of a small language model picking each next
+word, built in milestones. It has its own venv, `requirements.txt` and tests.
+Read `llm_viewer/CLAUDE.md` before working there: it holds the current
+milestone, commands and working rules. Nothing below this paragraph applies
+to it.
+
+The root scripts are drag-and-drop — no shared library code, no build system,
+no tests, no dependency manifest (heavy deps that only some flags need are
+imported lazily). There are two independent families, both originally
 written against `vizdoom_clone_project_vibecoded` (also referenced elsewhere
 as `vizdoom_vbcd_proj_v2`)'s PPO `CnnPolicy` and designed to be copied into
 that sibling repo, next to its own `visualize_PPO_model.py`, though every
@@ -39,16 +47,18 @@ graph as an image, not its activations:
 - `GEMMA_VISUALTORCH_TODO.md` is the (completed) task log for how the Gemma/
   Qwen scripts were derived — it's the source for the `visualtorch`-specific
   gotchas listed below and worth reading before touching these two scripts.
-- `renders/` holds checked-in example PNG/JPG outputs from all five scripts.
+- `renders/` holds checked-in example PNG/JPG outputs from every root script
+  except `zf_viz.py`.
 
 ## Running
 
-All scripts are plain `python <script>.py [flags]`; none need a venv of
-their own for the zero-argument path (only `torch`/`numpy`/`matplotlib`).
+All root scripts are plain `python <script>.py [flags]`. With no arguments,
+the ZFNet scripts need only `torch`/`numpy`/`matplotlib`; the `visualtorch`
+scripts also need `visualtorch`, and the Gemma/Qwen ones `transformers`.
 Flags that load a real trained model or a live env need `stable_baselines3`
-/ `gymnasium` / `vizdoom` (or, for the Gemma/Qwen scripts, `transformers`),
-which live in the *sibling* vizdoom project's venv, not one in this repo —
-run through that project's `.venv\Scripts\python.exe` for those paths.
+/ `gymnasium` / `vizdoom`. These all live in the *sibling* vizdoom project's
+venv, not one in this repo — run through that project's
+`.venv\Scripts\python.exe`.
 
 ```
 # ZFNet diagnostics — shape sanity-check only, no deps beyond torch/matplotlib
@@ -100,7 +110,8 @@ Both scripts follow the same pipeline, in file order:
 5. **Frame acquisition** — a live frame from the sibling project's `envs/`
    package (lazy-imported), or a saved `.npy` frame/batch, or (with no flags)
    a random frame for a shape-only sanity check.
-6. **Plotting** — Agg-backend matplotlib, lazy-imported inside each `plot_*`.
+6. **Plotting** — Agg-backend matplotlib, lazy-imported inside each `plot_*`
+   in `zf_viz.py` and at the top of `visualize_cnn_diagnostics.py`.
 
 Constants at the top of each file (`N_STACK=4`, `FRAME_SIZE=84`, `N_ACTIONS`)
 must match the target project's `NatureCNN`/env; `N_ACTIONS` is overridden
@@ -146,10 +157,10 @@ that shape all three scripts (learned the hard way — see
 
 ## Conventions
 
-- Heavy dependencies (`stable_baselines3`, `gymnasium`, `vizdoom`,
-  `matplotlib`, `transformers`, the sibling repo's `envs/`) are **imported
-  lazily**, only in the function that needs them, so every script's
-  zero-argument path stays dependency-light. Preserve this in any new script
+- Heavy optional dependencies (`stable_baselines3`, `gymnasium`, `vizdoom`,
+  `transformers`, the sibling repo's `envs/`) are **imported lazily**, only
+  in the function that needs them, so every script's zero-argument path stays
+  dependency-light. Preserve this in any new script
   or edit.
 - "Class probability" from the ZF paper maps to **action probability**
   (policy head) and **value estimate** (critic head) throughout the
