@@ -47,8 +47,8 @@ graph as an image, not its activations:
 - `GEMMA_VISUALTORCH_TODO.md` is the (completed) task log for how the Gemma/
   Qwen scripts were derived — it's the source for the `visualtorch`-specific
   gotchas listed below and worth reading before touching these two scripts.
-- `renders/` holds checked-in example PNG/JPG outputs from every root script
-  except `zf_viz.py`.
+- `renders/` holds checked-in example outputs from every root script. READMEs
+  embed the light `*_web.jpg` copies of the big graphs and link to the PNGs.
 
 ## Running
 
@@ -66,14 +66,18 @@ python zf_viz.py --technique all
 python visualize_cnn_diagnostics.py
 
 # ZFNet diagnostics — against a real trained model (run from the sibling repo, its venv active)
-.venv\Scripts\python.exe zf_viz.py --model models/latest/ppo_basic.zip --live basic --technique all --out viz_out/basic
-.venv\Scripts\python.exe visualize_cnn_diagnostics.py --model models/latest/ppo_basic.zip --env basic --technique all
+.venv\Scripts\python.exe zf_viz.py --model models/latest/ppo_basic.zip --image frame.npy --technique all --out viz_out/basic
+.venv\Scripts\python.exe visualize_cnn_diagnostics.py --model models/latest/ppo_basic.zip --frame frame.npy --technique all
 
 # visualtorch architecture renders
 python visualize_PPO_model.py                     # untrained CnnPolicy, flow style
 python visualize_gemma_model.py --style graph      # one E4B decoder layer (default scope)
 python visualize_qwen_moe_model.py --real --style graph
 ```
+
+`--live` / `--env` currently fail: they import `envs/basic_env.py` and
+`envs/deadly_corridor_env.py`, which the sibling project no longer has.
+`README_zf_viz.md` shows how to capture `frame.npy` instead.
 
 See `README_zf_viz.md` for the full `zf_viz.py` flag reference (top-k deconv
 scans, occlusion patch size/stride, saliency vs. guided) and each script's
