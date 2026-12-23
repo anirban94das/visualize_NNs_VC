@@ -14,6 +14,14 @@ project in its own folder:
 3. **[LLM viewer](#3-llm-viewer-in-progress)** (in progress) — watch a small
    language model pick each next word (`llm_viewer/`).
 
+<table>
+<tr>
+<td align="center" width="33%"><a href="#1-zfnet-style-cnn-diagnostics"><img src="renders/zf_viz_guided_basic.png" width="270"></a><br><sub>What a Doom agent looks at</sub></td>
+<td align="center" width="33%"><a href="#2-visualtorch-architecture-diagrams"><img src="renders/gemma_layer_render_graph_web.jpg" width="270"></a><br><sub>One Gemma 3n decoder layer</sub></td>
+<td align="center" width="33%"><a href="#3-llm-viewer-in-progress"><img src="llm_viewer/images/top5_candidates.png" width="270"></a><br><sub>GPT-2's candidates for each next token</sub></td>
+</tr>
+</table>
+
 Both script families were originally written against
 `vizdoom_clone_project_vibecoded`'s PPO `CnnPolicy` (a `NatureCNN` — three
 strided `Conv2d`+`ReLU` pairs, no pooling — feeding policy/value heads); the
@@ -37,7 +45,9 @@ policy/value network, not a softmax classifier. The target `NatureCNN` has
 no max-pooling, so the paper's per-layer "unpool → rectify → filter"
 collapses to "rectify → filter" throughout.
 
-Renders below are from a trained PPO agent on `basic.wad`:
+These are from `visualize_cnn_diagnostics.py`, with a trained PPO agent on
+`basic.wad`. For the same techniques drawn by `zf_viz.py`, see
+[`README_zf_viz.md`](README_zf_viz.md).
 
 <table>
 <tr>
@@ -52,14 +62,23 @@ Renders below are from a trained PPO agent on `basic.wad`:
 
 ```
 python zf_viz.py --technique all                                     # shape sanity-check, no model needed
-python visualize_cnn_diagnostics.py --model models/latest/ppo_basic.zip --env basic --technique all
+python visualize_cnn_diagnostics.py                                  # same, with the other script
+python zf_viz.py --model models/latest/ppo_basic.zip --image frame.npy --technique all
 ```
+
+`frame.npy` is a saved game frame;
+[how to capture one](README_zf_viz.md#capture-real-frames). The options that
+grab a frame directly (`--live` in `zf_viz.py`, `--env` in
+`visualize_cnn_diagnostics.py`) currently fail: they import
+`envs/basic_env.py` and `envs/deadly_corridor_env.py`, which the sibling
+project no longer has.
 
 ## 2. `visualtorch` architecture diagrams
 
 Each script wraps its target model (or one representative sub-module) so
 `forward()` takes a single tensor in and returns a single tensor out, then
 renders the module graph with [`visualtorch`](https://github.com/hiddenstateresearch/visualtorch).
+Click a transformer graph to open it at full resolution.
 
 ### PPO `CnnPolicy` (NatureCNN → action head)
 
@@ -68,7 +87,7 @@ diagnostics above.
 
 <table>
 <tr>
-<td align="center"><img src="renders/ppo_actor_render_basic.png" width="400"><br><sub>basic.wad (Discrete(3))</sub></td>
+<td align="center"><img src="renders/ppo_actor_render_basic.png" width="400"><br><sub>basic.wad</sub></td>
 <td align="center"><img src="renders/ppo_actor_render_deadly_corridor.png" width="400"><br><sub>deadly_corridor.wad</sub></td>
 </tr>
 </table>
@@ -88,11 +107,11 @@ width/depth enough to render the full backbone instead.
 
 <table>
 <tr>
-<td align="center"><img src="renders/gemma_layer_render_graph.png" width="400"><br><sub>One E4B decoder layer (graph style)</sub></td>
+<td align="center"><a href="renders/gemma_layer_render_graph.png"><img src="renders/gemma_layer_render_graph_web.jpg" width="400"></a><br><sub>One E4B decoder layer (graph style)</sub></td>
 <td align="center"><img src="renders/gemma_layer_render_flow.png" width="400"><br><sub>One E4B decoder layer (flow style)</sub></td>
 </tr>
 <tr>
-<td colspan="2" align="center"><img src="renders/gemma_backbone_tiny_render_graph.png" width="600"><br><sub>Full backbone, shrunk to 2 layers (--tiny)</sub></td>
+<td colspan="2" align="center"><a href="renders/gemma_backbone_tiny_render_graph.png"><img src="renders/gemma_backbone_tiny_render_graph_web.jpg" width="600"></a><br><sub>Full backbone, shrunk to 2 layers (--tiny)</sub></td>
 </tr>
 </table>
 
@@ -112,12 +131,12 @@ whole MoE block — regardless of expert count (8 in the reduced config below,
 
 <table>
 <tr>
-<td align="center"><img src="renders/qwen_moe_layer_real_render_graph.png" width="400"><br><sub>One real-dims layer (128 experts, top-8)</sub></td>
-<td align="center"><img src="renders/qwen_moe_layer_reduced_render_graph.png" width="400"><br><sub>One reduced-config layer</sub></td>
+<td align="center"><a href="renders/qwen_moe_layer_real_render_graph.png"><img src="renders/qwen_moe_layer_real_render_graph_web.jpg" width="400"></a><br><sub>One real-dims layer (128 experts, top-8)</sub></td>
+<td align="center"><a href="renders/qwen_moe_layer_reduced_render_graph.png"><img src="renders/qwen_moe_layer_reduced_render_graph_web.jpg" width="400"></a><br><sub>One reduced-config layer</sub></td>
 </tr>
 <tr>
 <td align="center"><img src="renders/qwen_moe_layer_reduced_render_flow.png" width="400"><br><sub>Reduced-config layer (flow style)</sub></td>
-<td align="center"><img src="renders/qwen_moe_backbone_reduced_render_graph.png" width="400"><br><sub>Reduced backbone (2 layers)</sub></td>
+<td align="center"><a href="renders/qwen_moe_backbone_reduced_render_graph.png"><img src="renders/qwen_moe_backbone_reduced_render_graph_web.jpg" width="400"></a><br><sub>Reduced backbone (2 layers)</sub></td>
 </tr>
 </table>
 
@@ -141,7 +160,12 @@ python visualize_qwen_moe_model.py --real --style graph       # true Qwen3-MoE d
 `llm_viewer/` is building towards a live view of what happens inside a small
 language model as it picks each next word. So far, GPT-2 small continues a
 sentence one token at a time and shows the 5 candidates it rated highest at
-each step. The first one is always added to the text:
+each each step. The first one is always added to the text:
+
+![GPT-2 small's five most likely next tokens at each of five steps](llm_viewer/images/top5_candidates.png)
+
+The same run in the terminal:
+ to the text:
 
 ```
 > python generate.py "The capital of France is" --tokens 5
@@ -156,8 +180,8 @@ The capital of France is the capital of the French
 ```
 
 Next is each layer's best guess at the next word (the "logit lens"). See
-[`llm_viewer/CLAUDE.md`](llm_viewer/CLAUDE.md) for all the milestones and how
-it works.
+[`llm_viewer/README.md`](llm_viewer/README.md) for how it works and all the
+milestones.
 
 Unlike the scripts above, it has its own virtualenv, pinned dependencies and
 tests. From `llm_viewer/`, with Python 3.12 on Windows:
@@ -184,7 +208,7 @@ cache. It uses the GPU when one is available and the CPU otherwise.
 | `visualize_PPO_model.py`, untrained network | `torch`, `matplotlib`, `visualtorch` |
 | Gemma / Qwen renders | `torch`, `visualtorch`, `transformers` |
 | Any script with a real PPO model (`--model`) | also `stable-baselines3` |
-| ZFNet diagnostics on a live ViZDoom frame | also `gymnasium`, `vizdoom`, and the sibling project's `envs/` |
+| Capturing real ViZDoom frames | the sibling project itself, with its virtualenv |
 
 These are expected to come from the sibling
 `vizdoom_clone_project_vibecoded` project's virtualenv rather than one in

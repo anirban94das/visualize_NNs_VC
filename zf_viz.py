@@ -283,8 +283,14 @@ def deconv_reconstruct(
             a = F.relu(a)
             conv = conv_layers[i]
             out_size = rec.input_sizes[i]
+            # A strided conv maps several input sizes to the same output size;
+            # output_padding picks the one this layer actually saw.
+            out_pad = tuple(
+                out_size[d] - ((a.shape[-2 + d] - 1) * conv.stride[d] - 2 * conv.padding[d] + conv.kernel_size[d])
+                for d in range(2)
+            )
             a = F.conv_transpose2d(
-                a, weight=conv.weight, stride=conv.stride, padding=conv.padding, output_size=out_size
+                a, weight=conv.weight, stride=conv.stride, padding=conv.padding, output_padding=out_pad
             )
     return a
 
