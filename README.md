@@ -155,7 +155,31 @@ Input tokens: ['The', ' capital', ' of', ' France', ' is']
 The capital of France is the capital of the French
 ```
 
-Next is each layer's best guess at the next word (the "logit lens"). See
+The "logit lens" shows what the model would say if it stopped after each
+layer. Here the early layers just repeat the last word, and the model's
+final answer takes over from layer 8:
+
+```
+> python logit_lens.py "The capital of France is the capital" --tokens 1
+'The capital of France is the capital'
+  layer 12   92.7%  ' of'
+  layer 11   99.8%  ' of'
+  layer 10   88.9%  ' of'
+  layer  9   58.9%  ' of'
+  layer  8   54.3%  ' of'
+  layer  7   67.7%  ' city'
+  layer  6   78.1%  ' city'
+  layer  5   74.2%  ' city'
+  layer  4   78.8%  ' capital'
+  layer  3   97.8%  ' capital'
+  layer  2   99.7%  ' capital'
+  layer  1  100.0%  ' capital'
+
+The capital of France is the capital of
+```
+
+Next is a small mixture-of-experts model, showing which experts handle each
+word. See
 [`llm_viewer/CLAUDE.md`](llm_viewer/CLAUDE.md) for all the milestones and how
 it works.
 
@@ -166,6 +190,7 @@ tests. From `llm_viewer/`, with Python 3.12 on Windows:
 py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe generate.py "The capital of France is" --tokens 10
+.venv\Scripts\python.exe logit_lens.py "The capital of France is" --tokens 3
 .venv\Scripts\python.exe -m unittest -v
 ```
 

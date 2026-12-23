@@ -7,15 +7,18 @@ repo are separate tools.
 
 ## Current state (2026-12-23)
 
-Milestone 1 is done and tested. Next is milestone 2.
+Milestones 1 and 2 are done and tested. Next is milestone 3.
 
 1. ~~Generate one token at a time, show the top 5 candidates~~ (`generate.py`)
-2. Each layer's best guess at the next word (the "logit lens")
-3. A grid, words across and layers up, brighter where a layer changed the result more
-4. Lines to the earlier words each word drew on. Attention weights alone don't
+2. ~~Each layer's best guess at the next word (the "logit lens")~~ (`logit_lens.py`)
+3. The same on a mixture-of-experts model, Granite 3.1 1B-A400M, plus which
+   experts each word was sent to. Its weights are 2.7 GB at 16 bits; measure
+   the memory it really uses first
+4. A grid, words across and layers up, brighter where a layer changed the result more
+5. Lines to the earlier words each word drew on. Attention weights alone don't
    prove cause: check by removing a word and seeing whether the answer changes
-5. A short video of the view
-6. Later: a 1B to 2B Gemma model, with features labelled by Gemma Scope
+6. A short video of the view
+7. Later: a 1B to 2B Gemma model, with features labelled by Gemma Scope
 
 Finish and test each milestone before starting the next.
 
@@ -29,6 +32,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 
 .venv\Scripts\python.exe generate.py "The capital of France is" --tokens 10
+.venv\Scripts\python.exe logit_lens.py "The capital of France is" --tokens 3
 .venv\Scripts\python.exe -m unittest -v
 ```
 
@@ -44,6 +48,13 @@ outside the repo.
 - It rereads the whole text at every step instead of using the usual cache of
   earlier work. That is slower, but each run then holds every word at every
   layer, which the grid needs.
+- `watch_layers` in `logit_lens.py` puts a forward hook on each layer to keep
+  its latest output. `layer_guesses` then runs GPT-2's own last two steps
+  (`ln_f`, `lm_head`) on every layer instead of only the last. That works
+  because each layer adds to the same 768 numbers per token.
+- The last layer's guess is the model's real answer. The earlier ones are a
+  reading aid: those layers were never trained to be read this way, so a
+  confident early guess isn't proof the model "believed" it.
 - A token is a word or a piece of one, and usually includes the space before it.
 - GPT-2 small reads at most 1024 tokens, counting the new ones.
 
@@ -52,9 +63,13 @@ outside the repo.
 - GPT-2 small: 12 layers, 124 million parameters, 50,257 tokens.
 - About 12 ms per token on a short sentence. At the full 1024 tokens, PyTorch
   reserved 2.8 GB of GPU memory at most.
+- With the logit lens on, about 15 ms per token instead of 13 (medians, 5 to
+  24 tokens of text).
 - The tests check that the tokens equal those of Transformers' own `generate()`
   (3 sentences, 20 tokens each) and that the probabilities match a separate
-  calculation.
+  calculation. For the lens, they check that the output is identical with it on
+  and off, that the last layer's guess is the model's answer, and that all 12
+  layers match a separate calculation.
 
 ## Working rules
 
