@@ -1,7 +1,7 @@
 # LLM viewer
 
 Watch a small language model pick each next word. A personal learning project,
-built in milestones; the first one is done.
+built in milestones; the first two are done.
 
 ![GPT-2 small's five most likely next tokens at each of five steps](images/top5_candidates.png)
 
@@ -40,6 +40,35 @@ The capital of France is the capital of the French
 The same text always gives the same result, because the most likely token is
 always chosen. The text and the new tokens together can be at most 1024 tokens.
 
+## See each layer's guess
+
+```powershell
+.venv\Scripts\python.exe logit_lens.py "The capital of France is the capital" --tokens 1
+```
+
+GPT-2 small is a stack of 12 layers, and normally only the last one's result is
+turned into a next token. The "logit lens" does that for every layer, to show
+what the model would say if it stopped there:
+
+```
+'The capital of France is the capital'
+  layer 12   92.7%  ' of'
+  layer 11   99.8%  ' of'
+  layer 10   88.9%  ' of'
+  layer  9   58.9%  ' of'
+  layer  8   54.3%  ' of'
+  layer  7   67.7%  ' city'
+  layer  6   78.1%  ' city'
+  layer  5   74.2%  ' city'
+  layer  4   78.8%  ' capital'
+  layer  3   97.8%  ' capital'
+  layer  2   99.7%  ' capital'
+  layer  1  100.0%  ' capital'
+```
+
+Read it from the bottom up. Layer 12 is the model's real answer. The others are
+a reading aid: those layers were never trained to be read this way.
+
 ## Test it
 
 ```powershell
@@ -47,12 +76,14 @@ always chosen. The text and the new tokens together can be at most 1024 tokens.
 ```
 
 The tests check that the chosen tokens match those of Transformers' own
-`generate()`, and that the probabilities match a separate calculation.
+`generate()`, that the probabilities match a separate calculation, and that
+watching the layers doesn't change the output.
 
 ## Milestones
 
 - [x] Generate one token at a time and show the top 5 candidates
-- [ ] Each layer's best guess at the next word (the "logit lens")
+- [x] Each layer's best guess at the next word (the "logit lens")
+- [ ] The same on a small mixture-of-experts model, plus which experts each word was sent to
 - [ ] A grid, words across and layers up, brighter where a layer changed the result more
 - [ ] Lines to the earlier words each word drew on
 - [ ] A short video of the view

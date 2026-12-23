@@ -160,12 +160,11 @@ python visualize_qwen_moe_model.py --real --style graph       # true Qwen3-MoE d
 `llm_viewer/` is building towards a live view of what happens inside a small
 language model as it picks each next word. So far, GPT-2 small continues a
 sentence one token at a time and shows the 5 candidates it rated highest at
-each each step. The first one is always added to the text:
+each step. The first one is always added to the text:
 
 ![GPT-2 small's five most likely next tokens at each of five steps](llm_viewer/images/top5_candidates.png)
 
 The same run in the terminal:
- to the text:
 
 ```
 > python generate.py "The capital of France is" --tokens 5
@@ -179,7 +178,31 @@ Input tokens: ['The', ' capital', ' of', ' France', ' is']
 The capital of France is the capital of the French
 ```
 
-Next is each layer's best guess at the next word (the "logit lens"). See
+The "logit lens" shows what the model would say if it stopped after each
+layer. Here the early layers just repeat the last word, and the model's
+final answer takes over from layer 8:
+
+```
+> python logit_lens.py "The capital of France is the capital" --tokens 1
+'The capital of France is the capital'
+  layer 12   92.7%  ' of'
+  layer 11   99.8%  ' of'
+  layer 10   88.9%  ' of'
+  layer  9   58.9%  ' of'
+  layer  8   54.3%  ' of'
+  layer  7   67.7%  ' city'
+  layer  6   78.1%  ' city'
+  layer  5   74.2%  ' city'
+  layer  4   78.8%  ' capital'
+  layer  3   97.8%  ' capital'
+  layer  2   99.7%  ' capital'
+  layer  1  100.0%  ' capital'
+
+The capital of France is the capital of
+```
+
+Next is a small mixture-of-experts model, showing which experts handle each
+word. See
 [`llm_viewer/README.md`](llm_viewer/README.md) for how it works and all the
 milestones.
 
@@ -190,6 +213,7 @@ tests. From `llm_viewer/`, with Python 3.12 on Windows:
 py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe generate.py "The capital of France is" --tokens 10
+.venv\Scripts\python.exe logit_lens.py "The capital of France is" --tokens 3
 .venv\Scripts\python.exe -m unittest -v
 ```
 
