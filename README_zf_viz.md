@@ -31,9 +31,10 @@ All the pictures here come from one trained agent (`ppo_basic.zip`) on
 
 ## Setup
 
-Copy `zf_viz.py` into the repo root, next to `visualize_PPO_model.py`. It
-only needs `torch`, `numpy`, and `matplotlib` — all already in
-`requirements.txt`. `stable-baselines3` / `vizdoom` / `gymnasium` are
+Copy `zf_viz.py` into the root of the sibling ViZDoom project
+(`vizdoom_vbcd_proj_v2`, the newer checkout of
+`vizdoom_clone_project_vibecoded`). It only needs `torch`, `numpy`, and
+`matplotlib` — all already in that project's `requirements.txt`. `stable-baselines3` / `vizdoom` / `gymnasium` are
 imported lazily, only if you use `--model` / `--live`.
 
 Commands below run from that repo's root, with its virtualenv.
@@ -74,6 +75,9 @@ np.save("frames.npy", np.stack(frames))  # for --frames
 np.save("frame.npy", frames[5])          # for --image
 ```
 
+If it stops with "the ViZDoom engine ... did not start within 30s", run it
+again: the engine occasionally hangs on launch.
+
 `--live basic` and `--live deadly_corridor` were meant to grab a frame without
 this step, but **they currently fail**: they import `envs/basic_env.py` and
 `envs/deadly_corridor_env.py`, which the sibling project no longer has.
@@ -106,9 +110,8 @@ frame's strongest activation location for that channel.
 ### Top-9 grid (matches paper Fig. 2 exactly)
 
 The paper's headline visualization is the *top 9 activations across many
-images* for one feature map, not just one frame. To reproduce that:
-
-With `frames.npy` from [Capture real frames](#capture-real-frames)
+images* for one feature map, not just one frame. To reproduce that, use
+`frames.npy` from [Capture real frames](#capture-real-frames)
 (shape `(N, 4, 84, 84)`):
 
 ```
@@ -119,7 +122,8 @@ With `frames.npy` from [Capture real frames](#capture-real-frames)
 
 This scans every frame for its strongest activation of that channel, keeps
 the top 9, and reconstructs each — directly comparable to Fig. 2 in the
-paper.
+paper. It also prints that it is "using a random noise frame"; ignore that
+here, since the grid is built from `--frames`.
 
 <img src="renders/zf_viz_deconv_top9_basic.png" width="520" alt="Top 9 reconstructions for layer 2, channel 10">
 
