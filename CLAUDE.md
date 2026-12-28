@@ -150,8 +150,9 @@ that shape all three scripts (learned the hard way — see
   decoder layer as the representative repeating unit — the transformer
   analogue of rendering one residual block of a deep CNN) and keep
   `--scope backbone` only for small/`--tiny` configs.
-- **Render styles are `graph` / `flow` / `lenet`** (there is no `layered`;
-  `visualize_PPO_model.py --style layered` is still accepted but crashes).
+- **Render styles are `graph` / `flow` / `lenet`** (there is no `layered`).
+  `visualize_PPO_model.py` only works with `flow`: it still accepts `layered`,
+  and `graph` crashes because the script always passes `legend=True`.
   `graph` is the only legible style for transformers (`flow`/`lenet` size
   boxes off spatial dims, collapsing a `(P,B,S,H)` tensor to slivers); `flow`
   works fine for the CNN case in `visualize_PPO_model.py`.

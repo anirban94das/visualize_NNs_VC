@@ -96,8 +96,8 @@ diagnostics above.
 python visualize_PPO_model.py --model models/latest/ppo_basic.zip --style flow
 ```
 
-Use `--style flow` or `--style graph`. The script also accepts
-`--style layered`, but `visualtorch` 1.2.1 rejects it with an error.
+Only `--style flow` (the default) works. The script also accepts `graph` and
+`layered`, but both crash with `visualtorch` 1.2.1.
 
 ### Gemma 3n E4B (text decoder)
 
