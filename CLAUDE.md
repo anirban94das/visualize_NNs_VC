@@ -17,10 +17,12 @@ to it.
 The root scripts are drag-and-drop — no shared library code, no build system,
 no tests, no dependency manifest (heavy deps that only some flags need are
 imported lazily). There are two independent families, both originally
-written against `vizdoom_clone_project_vibecoded` (also referenced elsewhere
-as `vizdoom_vbcd_proj_v2`)'s PPO `CnnPolicy` and designed to be copied into
-that sibling repo, next to its own `visualize_PPO_model.py`, though every
-script also runs fully standalone here on a freshly built untrained network.
+written against the sibling ViZDoom project's PPO `CnnPolicy` and designed to
+be copied into its root, though every script also runs fully standalone here
+on a freshly built untrained network. That project has two checkouts on the
+development PC: `vizdoom_vbcd_proj_v2` is the newer one, with the trained
+models and a venv that has every dependency; the venv in
+`vizdoom_clone_project_vibecoded` lacks `matplotlib` and `visualtorch`.
 
 **1. ZFNet-style diagnostics** (Zeiler & Fergus 2014) — deconvnet
 reconstruction, occlusion sensitivity, and saliency/guided backprop for the
@@ -32,7 +34,9 @@ NatureCNN + policy/value heads:
   techniques wired directly to a `DiagnosticPolicy` (cnn/linear/action_net/
   value_net) instead of `WrappedPolicy`. **Flag names differ from zf_viz.py**:
   `--env {basic,deadly_corridor}` instead of `--live`, `--frame` (singular)
-  in addition to `--frames`, output dir `cnn_diagnostics_out/` instead of
+  instead of `--image`, `--topk` / `--action-idx` / `--patch-stride` /
+  `--out-dir` instead of `--top-k` / `--action` / `--stride` / `--out`, default
+  occlusion patch 12 instead of 8, output dir `cnn_diagnostics_out/` instead of
   `viz_out/`. Don't assume the two scripts' CLIs are interchangeable.
 
 **2. `visualtorch` architecture-diagram renders** — render a model's module
@@ -97,10 +101,12 @@ Both scripts follow the same pipeline, in file order:
    interchangeably, and is why extending either to a new model format only
    needs a new `build_from_saved_model`-style loader.
 2. **Deconvnet** — forward hooks record post-ReLU activations and each
-   conv's *input* spatial size (needed as `output_size` for
-   `conv_transpose2d` on strided convs). Reconstruction: isolate one channel
-   (and its strongest spatial location, or a given position), then walk back
-   layer→0 doing rectify + `conv_transpose2d` reusing the forward conv
+   conv's *input* spatial size, since a strided conv maps several input sizes
+   to one output size. `F.conv_transpose2d` has no `output_size` argument, so
+   `zf_viz.py` computes `output_padding` from it; `visualize_cnn_diagnostics.py`
+   passes `output_size` to an `nn.ConvTranspose2d` module instead.
+   Reconstruction: isolate one channel (and its strongest spatial location, or
+   a given position), then walk back layer→0 doing rectify + `conv_transpose2d` reusing the forward conv
    weights. **Unpooling is deliberately omitted** — the target NatureCNN
    (three strided convs) has no pooling layers, so the paper's per-layer
    "unpool → rectify → filter" collapses to "rectify → filter".
@@ -112,8 +118,8 @@ Both scripts follow the same pipeline, in file order:
    cross-check. Guided backprop adds full-backward hooks on every `nn.ReLU`
    that also zero negative gradients (Springenberg et al. 2015).
 5. **Frame acquisition** — a live frame from the sibling project's `envs/`
-   package (lazy-imported), or a saved `.npy` frame/batch, or (with no flags)
-   a random frame for a shape-only sanity check.
+   package (lazy-imported; currently broken, see Running), or a saved `.npy`
+   frame/batch, or (with no flags) a random frame for a shape-only sanity check.
 6. **Plotting** — Agg-backend matplotlib, lazy-imported inside each `plot_*`
    in `zf_viz.py` and at the top of `visualize_cnn_diagnostics.py`.
 
@@ -144,7 +150,8 @@ that shape all three scripts (learned the hard way — see
   decoder layer as the representative repeating unit — the transformer
   analogue of rendering one residual block of a deep CNN) and keep
   `--scope backbone` only for small/`--tiny` configs.
-- **Render styles are `graph` / `flow` / `lenet`** (there is no `layered`).
+- **Render styles are `graph` / `flow` / `lenet`** (there is no `layered`;
+  `visualize_PPO_model.py --style layered` is still accepted but crashes).
   `graph` is the only legible style for transformers (`flow`/`lenet` size
   boxes off spatial dims, collapsing a `(P,B,S,H)` tensor to slivers); `flow`
   works fine for the CNN case in `visualize_PPO_model.py`.

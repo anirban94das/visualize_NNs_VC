@@ -96,6 +96,9 @@ diagnostics above.
 python visualize_PPO_model.py --model models/latest/ppo_basic.zip --style flow
 ```
 
+Use `--style flow` or `--style graph`. The script also accepts
+`--style layered`, but `visualtorch` 1.2.1 rejects it with an error.
+
 ### Gemma 3n E4B (text decoder)
 
 An untrained `Gemma3nTextModel` built from `transformers`' config — no
@@ -160,12 +163,11 @@ python visualize_qwen_moe_model.py --real --style graph       # true Qwen3-MoE d
 `llm_viewer/` is building towards a live view of what happens inside a small
 language model as it picks each next word. So far, GPT-2 small continues a
 sentence one token at a time and shows the 5 candidates it rated highest at
-each each step. The first one is always added to the text:
+each step. The first one is always added to the text:
 
 ![GPT-2 small's five most likely next tokens at each of five steps](llm_viewer/images/top5_candidates.png)
 
 The same run in the terminal:
- to the text:
 
 ```
 > python generate.py "The capital of France is" --tokens 5
@@ -210,8 +212,10 @@ cache. It uses the GPU when one is available and the CPU otherwise.
 | Any script with a real PPO model (`--model`) | also `stable-baselines3` |
 | Capturing real ViZDoom frames | the sibling project itself, with its virtualenv |
 
-These are expected to come from the sibling
-`vizdoom_clone_project_vibecoded` project's virtualenv rather than one in
-this repo.
+These are expected to come from the sibling ViZDoom project's virtualenv
+rather than one in this repo. On the development PC that is
+`vizdoom_vbcd_proj_v2`, the newer checkout of
+`vizdoom_clone_project_vibecoded`. `transformers` isn't in that project's
+`requirements.txt`, so install it separately.
 
 See `CLAUDE.md` for the full internal architecture of each script family.
